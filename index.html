@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Woody Calculus – IBP Type 1 (Tabular, v7b)</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1330">
+  <style>
+    :root{--bg:#081028;--fg:#eef3ff;--card:#0f1a3a;--line:#20305e;--muted:#a7b4d9;--accent:#2a8f5b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Helvetica Neue,Arial}
+    .wrap{max-width:1120px;margin:0 auto;padding:18px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{font-size:12px;padding:6px 10px;background:#0d1838;border:1px solid var(--line);border-radius:999px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;position:relative}
+    button{background:#0a1536;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+    label{display:flex;align-items:center;gap:8px}
+    .cols{display:grid;grid-template-columns:120px 1fr 1fr;gap:12px}
+    .col{background:#0a1536;border:1px solid var(--line);border-radius:10px;padding:10px}
+    .col h4{margin:.2rem 0 .5rem 0}
+    .slot{min-height:50px;height:50px;display:flex;align-items:center;justify-content:center;border:1px dashed #2a3a6c;border-radius:8px;margin:6px 0;background:#0a1433}
+    .chip{padding:10px 14px;background:#0b1638;border:1px solid #2a3a6c;border-radius:10px;cursor:grab;user-select:none}
+    .chip.locked{opacity:.8;cursor:not-allowed}
+    .pool{display:flex;flex-wrap:wrap;gap:10px}
+    .flashG{animation:flashG .45s} .flashR{animation:flashR .45s}
+    @keyframes flashG{0%{background:#0a1433}50%{background:#06351c}100%{background:#0a1433}}
+    @keyframes flashR{0%{background:#0a1433}50%{background:#3a0c0c}100%{background:#0a1433}}
+    .muted{color:var(--muted)}
+    .eq{background:#091335;border:1px solid var(--line);border-radius:10px;padding:10px}
+    .math{font-family: ui-serif, Georgia, 'Times New Roman', serif}
+    .diag{display:none;margin-top:8px;padding:10px;border-left:4px solid #2a4b9a;background:#0b1536;border-radius:8px}
+    .term{display:inline-block;margin:4px 8px;padding:6px 10px;border:1px solid #2a3a6c;border-radius:10px;background:#0b1638}
+    svg#arrowLayer{position:absolute;inset:0;pointer-events:none}
+    .arrow{stroke:var(--accent);stroke-width:3;fill:none;marker-end:url(#arrowHead)}
+    .lpath{stroke:var(--accent);stroke-width:3;fill:none}
+    .lpath.animated{stroke-dasharray: var(--plen, 200); stroke-dashoffset: var(--plen, 200); animation: dashdraw .9s ease-in-out forwards;}
+    @keyframes dashdraw{to{stroke-dashoffset:0}}
+    .mj{font-size:1.15rem; line-height:1}
+  
+/* --- Mobile hardening: prevent accidental selection/callout --- */
+html, body, .wrap, .card, .cols, .col, #pool, #sCol, #uCol, #vCol, #termSlots, .pill, h1, h2, h4, p, .slot {
+  -webkit-user-select: none; user-select: none; -ms-user-select: none; -moz-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* Chips are draggable; inner math doesn't eat touches */
+.chip { -webkit-user-select: none; user-select: none; touch-action: none; }
+.chip .mj, .chip .mjx-container { pointer-events: none; }
+
+  </style>
+  <script>
+    window.MathJax = {tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']]},svg:{fontCache:'global'}};
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Woody Calculus – IBP Type 1 (Tabular)</h1>
+    <p class="muted">Layout: <b>Signs</b> | <b>u</b> (differentiate ↓) | <b>dv</b> (integrate ↓). Top-right is the raw <b>dv</b>; rows below are successive integrals.</p>
+
+    <div class="row">
+      <button id="prev">◀︎ Prev</button>
+      <div class="pill">Problem <span id="pindex">1</span>/<span id="ptotal">?</span></div>
+      <button id="next">Next ▶︎</button>
+      <button id="reset">Reset</button>
+      <label><input type="checkbox" id="showArrows"> Show diagonal arrows</label>
+      <label><input type="checkbox" id="soundToggle" checked> Sound</label>
+    </div>
+
+    <div class="card" id="gridCard">
+      <svg id="arrowLayer"></svg>
+      <h2 class="math" id="integral">\( \int x^3\, e^{2x}\, dx \)</h2>
+      <p class="muted" id="prompt">\( u=x^3,\; dv=e^{2x}\,dx \)</p>
+
+      <div class="cols">
+        <div class="col"><h4>Signs</h4><div id="sCol"></div></div>
+        <div class="col"><h4>u (differentiate ↓)</h4><div id="uCol"></div></div>
+        <div class="col"><h4>dv (integrate ↓)</h4><div id="vCol"></div></div>
+      </div>
+
+      <div class="card eq">
+        <div class="math"><b>Result:</b> \( \int u\,dv = \) <span id="lhs"></span> \(=\)</div>
+        <div id="termSlots" class="row" style="margin-top:8px;flex-wrap:wrap"></div>
+        <div class="math" style="margin-top:6px">\(+ C\)</div>
+        <div id="diagonals" class="diag"><b>Diagonals:</b> <span id="diagList"></span></div>
+      </div>
+
+      <div class="card">
+        <div id="status" class="pill">Fill the three columns from the pool (left to right). Green = lock; Red = snap back.</div>
+        <div id="pool" class="pool" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="card muted">
+      <b>Type 1 tabular rule:</b> If integrand = polynomial × {e^{ax}, \sin(ax), \cos(ax)}, choose \(u\) as polynomial and \(dv\) as the other factor. Differentiate \(u\) until 0; integrate \(dv\) repeatedly; use alternating signs starting with +; combine diagonal products to get the antiderivative; add \(+C\).
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
